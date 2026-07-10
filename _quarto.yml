@@ -16,14 +16,13 @@ execute:
   error: true # errors will not stop rendering!
 
 website:
-  title: "ml-ai-r"
+  title: "ML, AI, and R: from Algo to Deployment"
   page-navigation: true
   back-to-top-navigation: true
   bread-crumbs: true
   open-graph: true
   search: true
   twitter-card: true
-  title: "ML, AI, and R: from Algo to Deployment"
   site-url: "https://mlair.netlify.app"
   repo-url: https://github.com/arvindvenkatadri/ml-ai-r
   description: ""
