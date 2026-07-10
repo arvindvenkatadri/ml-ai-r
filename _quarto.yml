@@ -1,0 +1,49 @@
+project:
+  type: website
+  output-dir: _site
+  preview:
+    port: 4200
+    browser: true
+
+page-layout: full
+
+execute:
+  include-before-body: _setup.qmd
+  freeze: auto
+  echo: true
+  warning: false
+  message: false
+  error: true # errors will not stop rendering!
+
+website:
+  title: "ml-ai-r"
+  page-navigation: true
+  back-to-top-navigation: true
+  bread-crumbs: true
+  open-graph: true
+  search: true
+  twitter-card: true
+  title: "ML, AI, and R: from Algo to Deployment"
+  site-url: "https://mlair.netlify.app"
+  repo-url: https://github.com/arvindvenkatadri/ml-ai-r
+  description: ""
+  favicon: ""
+  google-analytics: "" 
+  reader-mode: true  
+  
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - about.qmd
+
+format:
+  html:
+    theme:
+      - cosmo
+      - brand
+    css: styles.css
+    toc: true
+
+
+
