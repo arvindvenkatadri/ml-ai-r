@@ -1,0 +1,163 @@
+---
+title: "Linear Regression with tidymodels"
+---
+
+## Linear Regression with tidymodels — AMES Housing Dataset
+
+Packages needed: tidymodels (includes rsample, recipes, parsnip, workflows, tune, yardstick, etc.), and the AMES data itself, which ships in the`modeldata` package (a tidymodels package) as `ames`.
+
+```{r}
+#| label: setup
+library(tidymodels)
+tidymodels_prefer()   # resolves common function-name conflicts (e.g. select())
+
+```
+
+## 1. Load and inspect the data
+
+```{r}
+#| label: load-data
+data(ames, package = "modeldata")
+
+# Sale_Price is right-skewed, so it's common practice to model log10(price)
+ames <- ames |>
+  mutate(Sale_Price = log10(Sale_Price))
+
+glimpse(ames)
+```
+
+## 2. Split the data: train / test
+
+```{r}
+#| label: data-split
+set.seed(123)
+
+ames_split <- initial_split(ames, prop = 0.80, strata = Sale_Price)
+ames_train <- training(ames_split)
+ames_test  <- testing(ames_split)
+```
+
+
+## 3. Preprocessing recipe
+
+We'll predict Sale_Price from a handful of informative predictors:
+- living area, lot area, year built, overall condition/quality, neighborhood, and building type.
+
+```{r}
+#| label: ames-recipe-preprep
+#| 
+ames_rec <-
+  recipe(
+    Sale_Price ~ Gr_Liv_Area + Lot_Area + Year_Built +
+      Overall_Cond + Neighborhood + Bldg_Type,
+    data = ames_train
+  ) |>
+  # log-transform skewed numeric predictors
+  step_log(Gr_Liv_Area, Lot_Area, base = 10) |>
+  # collapse rare neighborhood levels into "other" before dummy-coding
+  step_other(Neighborhood, threshold = 0.01) |>
+  # create dummy variables for all nominal (factor/character) predictors
+  step_dummy(all_nominal_predictors()) |>
+  # drop any predictor columns that end up with zero variance
+  step_zv(all_predictors()) |>
+  # center and scale numeric predictors
+  step_normalize(all_numeric_predictors())
+
+```
+
+
+## 4. Model specification
+
+```{r}
+lm_spec <-
+  linear_reg() |>
+  set_engine("lm") |>
+  set_mode("regression")
+```
+
+
+## 5. Workflow: bundle recipe + model
+
+```{r}
+ames_wflow <-
+  workflow() |>
+  add_recipe(ames_rec) |>
+  add_model(lm_spec)
+```
+
+## 6. Fit on the training data
+
+```{r}
+ames_fit <- fit(ames_wflow, data = ames_train)
+
+# Tidy view of coefficients
+ames_fit |>
+  extract_fit_parsnip() |>
+  tidy() |>
+  arrange(desc(abs(estimate)))
+```
+
+## 7. Evaluate with 10-fold cross-validation (on training data)
+
+```{r}
+set.seed(456)
+ames_folds <- vfold_cv(ames_train, v = 10, strata = Sale_Price)
+
+ames_cv_results <-
+  ames_wflow |>
+  fit_resamples(
+    resamples = ames_folds,
+    metrics   = metric_set(rmse, rsq, mae),
+    control   = control_resamples(save_pred = TRUE)
+  )
+
+collect_metrics(ames_cv_results)
+```
+
+## 8. Final fit on full training set + evaluation on the held-out test set
+
+```{r}
+final_fit <- last_fit(
+  ames_wflow,
+  split   = ames_split,
+  metrics = metric_set(rmse, rsq, mae)
+)
+
+# Test-set performance
+collect_metrics(final_fit)
+
+# Predictions vs. truth on the test set
+test_predictions <- collect_predictions(final_fit)
+head(test_predictions)
+```
+
+## 9. Visualize predicted vs. actual (log10) sale price
+
+```{r}
+ggplot(test_predictions, aes(x = Sale_Price, y = .pred)) +
+  geom_point(alpha = 0.4) +
+  geom_abline(intercept = 0, slope = 1, color = "red", linetype = "dashed") +
+  coord_obs_pred() +
+  labs(
+    title = "Predicted vs. Actual Sale Price (log10 scale)",
+    x = "Actual log10(Sale_Price)",
+    y = "Predicted log10(Sale_Price)"
+  ) +
+  theme_minimal()
+```
+
+## 10.(Optional) Extract the final fitted workflow for reuse / deployment
+
+```{r}
+final_wflow_fit <- extract_workflow(final_fit)
+
+
+# saveRDS(final_wflow_fit, "ames_lm_workflow.rds")
+
+# Example: predict on new/unseen data using the finalized workflow
+# predict(final_wflow_fit, new_data = some_new_data)
+
+```
+
+
+

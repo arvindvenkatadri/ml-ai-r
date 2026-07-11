@@ -1,0 +1,174 @@
+---
+title: "Random Forests for Classification"
+---
+
+## Random Forest Classification with tidymodels — `hotel_rates` Dataset
+
+NOTE: modeldata::hotel_rates ships as a *regression* dataset (predicting `avg_price_per_room`). To demonstrate classification, we derive a binary outcome: `has_children = TRUE` if the booking included one or more children, else FALSE. The raw `children` and `babies` counts are dropped from the predictors afterward, since keeping them would leak the answer directly.
+
+Packages needed: tidymodels (includes ranger via the "ranger" engine), modeldata (for hotel_rates), vip (for variable importance plots)
+
+```{r}
+#| label: setup
+# install.packages("tidymodels")
+# install.packages("ranger")
+# pak::pak("bgreenwell/vip@main")  # latest stable release
+
+library(tidymodels)
+library(vip)
+tidymodels_prefer()
+
+```
+
+## 1. Load and prepare the data
+
+```{r}
+data(hotel_rates, package = "modeldata")
+
+hotels <- hotel_rates |>
+  as_tibble() |>
+  mutate(
+    has_children = factor(
+      if_else(children > 0, "yes", "no"),
+      levels = c("yes", "no")   # first level = the "event" of interest
+    )
+  ) |>
+  select(-children, -babies, -avg_price_per_room)
+
+glimpse(hotels)
+count(hotels, has_children)   # check class balance
+
+```
+
+
+## 2. Split the data: train / test
+
+```{r}
+set.seed(123)
+
+hotels_split <- initial_split(hotels, prop = 0.80, strata = has_children)
+hotels_train <- training(hotels_split)
+hotels_test  <- testing(hotels_split)
+
+```
+
+
+## 3. Preprocessing recipe
+
+Random forests don't need dummy variables, centering, or scaling — the `ranger` engine handles factors and raw numeric scales natively. The main preprocessing worth doing here is collapsing rare factor levels (e.g. in `agent`, `company`, `country`) so the forest isn't swamped with near-unique categories, and removing any zero-variance columns.
+
+```{r}
+hotels_rec <-
+  recipe(has_children ~ ., data = hotels_train) |>
+  step_other(agent, company, country, threshold = 0.01) |>
+  step_zv(all_predictors())
+
+```
+
+## 4. Model specification (with tunable hyperparameters)
+
+```{r}
+rf_spec <-
+  rand_forest(
+    mtry  = tune(),
+    trees = 500,
+    min_n = tune()
+  ) |>
+  set_engine("ranger", importance = "impurity") |>
+  set_mode("classification")
+```
+
+## 5. Workflow: bundle recipe + model
+
+```{r}
+hotels_wflow <-
+  workflow() |>
+  add_recipe(hotels_rec) |>
+  add_model(rf_spec)
+```
+
+## 6. Tune mtry and min_n via cross-validation
+
+```{r}
+set.seed(456)
+hotels_folds <- vfold_cv(hotels_train, v = 5, strata = has_children)
+
+class_metrics <- metric_set(roc_auc, accuracy, sensitivity, specificity)
+
+set.seed(789)
+rf_grid <- grid_regular(
+  mtry(range = c(2, 8)),
+  min_n(range = c(2, 20)),
+  levels = 4
+)
+rf_tune_results <-
+  hotels_wflow |>
+  tune_grid(
+    resamples = hotels_folds,
+    grid      = rf_grid,
+    metrics   = class_metrics
+  )
+# Inspect the top-performing hyperparameter combinations by ROC AUC
+show_best(rf_tune_results, metric = "roc_auc", n = 5)
+autoplot(rf_tune_results)
+
+```
+
+
+## 7. Select the best hyperparameters and finalize the workflow
+
+```{r}
+best_rf <- select_best(rf_tune_results, metric = "roc_auc")
+
+final_wflow <- finalize_workflow(hotels_wflow, best_rf)
+```
+
+## 8. Final fit on full training set + evaluation on the held-out test set
+
+```{r}
+final_fit <- last_fit(
+  final_wflow,
+  split   = hotels_split,
+  metrics = class_metrics
+)
+
+# Test-set performance
+collect_metrics(final_fit)
+
+# Predictions (class + probabilities) on the test set
+test_predictions <- collect_predictions(final_fit)
+head(test_predictions)
+```
+
+## 9. Confusion matrix and ROC curve
+```{r}
+test_predictions |>
+  conf_mat(truth = has_children, estimate = .pred_class)
+
+test_predictions |>
+  roc_curve(truth = has_children, .pred_yes) |>
+  autoplot() +
+  labs(title = "ROC Curve — Predicting Whether a Hotel Stay Includes Children")
+```
+
+
+## 10. Variable importance
+
+```{r}
+final_fit |>
+  extract_fit_parsnip() |>
+  vip(num_features = 15) +
+  labs(title = "Random Forest Variable Importance")
+```
+
+## 11. (Optional) Extract the final fitted workflow for reuse / deployment
+
+```{r}
+final_wflow_fit <- extract_workflow(final_fit)
+# saveRDS(final_wflow_fit, "hotels_rf_workflow.rds")
+
+# Example: predict on new/unseen data using the finalized workflow
+# predict(final_wflow_fit, new_data = some_new_data, type = "prob")
+```
+
+

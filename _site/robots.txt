@@ -1,1 +1,1 @@
-Sitemap: https://mlair.netlify.app/sitemap.xml
+Sitemap: https://ml-ai-r.netlify.app/sitemap.xml

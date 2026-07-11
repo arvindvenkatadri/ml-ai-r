@@ -1,11 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://mlair.netlify.app/about.html</loc>
+    <loc>https://ml-ai-r.netlify.app/about.html</loc>
     <lastmod>2026-07-10T10:33:42.809Z</lastmod>
   </url>
   <url>
-    <loc>https://mlair.netlify.app/index.html</loc>
-    <lastmod>2026-07-10T10:33:42.809Z</lastmod>
+    <loc>https://ml-ai-r.netlify.app/content/course/Modules/40-Models/randomforests.html</loc>
+    <lastmod>2026-07-11T03:40:13.439Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/content/course/Modules/40-Models/svm.html</loc>
+    <lastmod>2026-07-11T04:03:35.505Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/content/course/Modules/40-Models/kmeans.html</loc>
+    <lastmod>2026-07-11T05:10:58.157Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/content/course/listing.html</loc>
+    <lastmod>2026-07-10T13:37:33.523Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/content/course/Modules/40-Models/boosting.html</loc>
+    <lastmod>2026-07-11T04:38:28.166Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/content/course/Modules/40-Models/logistic.html</loc>
+    <lastmod>2026-07-11T10:19:45.359Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/content/course/Modules/40-Models/regression.html</loc>
+    <lastmod>2026-07-10T14:27:16.378Z</lastmod>
+  </url>
+  <url>
+    <loc>https://ml-ai-r.netlify.app/index.html</loc>
+    <lastmod>2026-07-11T01:55:14.415Z</lastmod>
   </url>
 </urlset>

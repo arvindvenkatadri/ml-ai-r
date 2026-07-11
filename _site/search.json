@@ -7,10 +7,635 @@
     "text": "About this site\n\n1 + 1\n\n[1] 2\n\n\n\n\n\n Back to top"
   },
   {
+    "objectID": "content/course/Modules/1-Setup/index.html",
+    "href": "content/course/Modules/1-Setup/index.html",
+    "title": "Setting up for Tidy Models",
+    "section": "",
+    "text": "Back to top",
+    "crumbs": [
+      "Setup"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html",
+    "href": "content/course/Modules/40-Models/randomforests.html",
+    "title": "Random Forests for Classification",
+    "section": "",
+    "text": "NOTE: modeldata::hotel_rates ships as a regression dataset (predicting avg_price_per_room). To demonstrate classification, we derive a binary outcome: has_children = TRUE if the booking included one or more children, else FALSE. The raw children and babies counts are dropped from the predictors afterward, since keeping them would leak the answer directly.\nPackages needed: tidymodels (includes ranger via the “ranger” engine), modeldata (for hotel_rates), vip (for variable importance plots)\n\n# install.packages(\"tidymodels\")\n# install.packages(\"ranger\")\n# pak::pak(\"bgreenwell/vip@main\")  # latest stable release\n\nlibrary(tidymodels)\nlibrary(vip)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#random-forest-classification-with-tidymodels-hotel_rates-dataset",
+    "href": "content/course/Modules/40-Models/randomforests.html#random-forest-classification-with-tidymodels-hotel_rates-dataset",
+    "title": "Random Forests for Classification",
+    "section": "",
+    "text": "NOTE: modeldata::hotel_rates ships as a regression dataset (predicting avg_price_per_room). To demonstrate classification, we derive a binary outcome: has_children = TRUE if the booking included one or more children, else FALSE. The raw children and babies counts are dropped from the predictors afterward, since keeping them would leak the answer directly.\nPackages needed: tidymodels (includes ranger via the “ranger” engine), modeldata (for hotel_rates), vip (for variable importance plots)\n\n# install.packages(\"tidymodels\")\n# install.packages(\"ranger\")\n# pak::pak(\"bgreenwell/vip@main\")  # latest stable release\n\nlibrary(tidymodels)\nlibrary(vip)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#load-and-prepare-the-data",
+    "href": "content/course/Modules/40-Models/randomforests.html#load-and-prepare-the-data",
+    "title": "Random Forests for Classification",
+    "section": "1. Load and prepare the data",
+    "text": "1. Load and prepare the data\n\ndata(hotel_rates, package = \"modeldata\")\n\nhotels &lt;- hotel_rates |&gt;\n  as_tibble() |&gt;\n  mutate(\n    has_children = factor(\n      if_else(children &gt; 0, \"yes\", \"no\"),\n      levels = c(\"yes\", \"no\") # first level = the \"event\" of interest\n    )\n  ) |&gt;\n  select(-children, -babies, -avg_price_per_room)\n\nglimpse(hotels)\n\nRows: 15,402\nColumns: 26\n$ lead_time                      &lt;dbl&gt; 241, 273, 248, 236, 243, 267, 94, 10, 1…\n$ stays_in_weekend_nights        &lt;dbl&gt; 0, 2, 2, 2, 4, 2, 4, 0, 0, 0, 0, 0, 0, …\n$ stays_in_week_nights           &lt;dbl&gt; 1, 5, 5, 5, 10, 5, 7, 1, 1, 1, 1, 1, 1,…\n$ adults                         &lt;dbl&gt; 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, …\n$ meal                           &lt;fct&gt; bed_and_breakfast, bed_and_breakfast, b…\n$ country                        &lt;fct&gt; prt, aus, gbr, prt, gbr, null, prt, esp…\n$ market_segment                 &lt;fct&gt; online_travel_agent, offline_travel_age…\n$ distribution_channel           &lt;fct&gt; ta_to, ta_to, ta_to, ta_to, ta_to, ta_t…\n$ is_repeated_guest              &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, …\n$ previous_cancellations         &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ previous_bookings_not_canceled &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, …\n$ reserved_room_type             &lt;fct&gt; a, a, a, a, a, a, f, e, h, a, a, g, a, …\n$ assigned_room_type             &lt;fct&gt; c, a, c, a, a, a, f, f, h, e, e, g, e, …\n$ booking_changes                &lt;dbl&gt; 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, …\n$ agent                          &lt;fct&gt; devin_rivera_borrego, lia_nauth, jawhar…\n$ company                        &lt;fct&gt; not_applicable, not_applicable, not_app…\n$ days_in_waiting_list           &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ customer_type                  &lt;fct&gt; transient, transient_party, transient, …\n$ required_car_parking_spaces    &lt;dbl&gt; 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, …\n$ total_of_special_requests      &lt;dbl&gt; 1, 0, 0, 2, 0, 0, 1, 1, 0, 2, 2, 0, 2, …\n$ arrival_date                   &lt;date&gt; 2016-07-02, 2016-07-02, 2016-07-02, 20…\n$ arrival_date_num               &lt;dbl&gt; 2016.5, 2016.5, 2016.5, 2016.5, 2016.5,…\n$ near_christmas                 &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ near_new_years                 &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ historical_adr                 &lt;dbl&gt; 104.9811, 104.9811, 104.9811, 104.9811,…\n$ has_children                   &lt;fct&gt; yes, no, no, no, no, no, no, no, no, no…\n\ncount(hotels, has_children) # check class balance"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#split-the-data-train-test",
+    "href": "content/course/Modules/40-Models/randomforests.html#split-the-data-train-test",
+    "title": "Random Forests for Classification",
+    "section": "2. Split the data: train / test",
+    "text": "2. Split the data: train / test\n\nset.seed(123)\n\nhotels_split &lt;- initial_split(hotels, prop = 0.80, strata = has_children)\nhotels_train &lt;- training(hotels_split)\nhotels_test &lt;- testing(hotels_split)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#preprocessing-recipe",
+    "href": "content/course/Modules/40-Models/randomforests.html#preprocessing-recipe",
+    "title": "Random Forests for Classification",
+    "section": "3. Preprocessing recipe",
+    "text": "3. Preprocessing recipe\nRandom forests don’t need dummy variables, centering, or scaling — the ranger engine handles factors and raw numeric scales natively. The main preprocessing worth doing here is collapsing rare factor levels (e.g. in agent, company, country) so the forest isn’t swamped with near-unique categories, and removing any zero-variance columns.\n\nhotels_rec &lt;-\n  recipe(has_children ~ ., data = hotels_train) |&gt;\n  step_other(agent, company, country, threshold = 0.01) |&gt;\n  step_zv(all_predictors())"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#model-specification-with-tunable-hyperparameters",
+    "href": "content/course/Modules/40-Models/randomforests.html#model-specification-with-tunable-hyperparameters",
+    "title": "Random Forests for Classification",
+    "section": "4. Model specification (with tunable hyperparameters)",
+    "text": "4. Model specification (with tunable hyperparameters)\n\nrf_spec &lt;-\n  rand_forest(\n    mtry  = tune(),\n    trees = 500,\n    min_n = tune()\n  ) |&gt;\n  set_engine(\"ranger\", importance = \"impurity\") |&gt;\n  set_mode(\"classification\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#workflow-bundle-recipe-model",
+    "href": "content/course/Modules/40-Models/randomforests.html#workflow-bundle-recipe-model",
+    "title": "Random Forests for Classification",
+    "section": "5. Workflow: bundle recipe + model",
+    "text": "5. Workflow: bundle recipe + model\n\nhotels_wflow &lt;-\n  workflow() |&gt;\n  add_recipe(hotels_rec) |&gt;\n  add_model(rf_spec)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#tune-mtry-and-min_n-via-cross-validation",
+    "href": "content/course/Modules/40-Models/randomforests.html#tune-mtry-and-min_n-via-cross-validation",
+    "title": "Random Forests for Classification",
+    "section": "6. Tune mtry and min_n via cross-validation",
+    "text": "6. Tune mtry and min_n via cross-validation\n\nset.seed(456)\nhotels_folds &lt;- vfold_cv(hotels_train, v = 5, strata = has_children)\n\nclass_metrics &lt;- metric_set(roc_auc, accuracy, sensitivity, specificity)\n\nset.seed(789)\nrf_grid &lt;- grid_regular(\n  mtry(range = c(2, 8)),\n  min_n(range = c(2, 20)),\n  levels = 4\n)\nrf_tune_results &lt;-\n  hotels_wflow |&gt;\n  tune_grid(\n    resamples = hotels_folds,\n    grid      = rf_grid,\n    metrics   = class_metrics\n  )\n# Inspect the top-performing hyperparameter combinations by ROC AUC\nshow_best(rf_tune_results, metric = \"roc_auc\", n = 5)\n\n\n  \n\n\nautoplot(rf_tune_results)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#select-the-best-hyperparameters-and-finalize-the-workflow",
+    "href": "content/course/Modules/40-Models/randomforests.html#select-the-best-hyperparameters-and-finalize-the-workflow",
+    "title": "Random Forests for Classification",
+    "section": "7. Select the best hyperparameters and finalize the workflow",
+    "text": "7. Select the best hyperparameters and finalize the workflow\n\nbest_rf &lt;- select_best(rf_tune_results, metric = \"roc_auc\")\n\nfinal_wflow &lt;- finalize_workflow(hotels_wflow, best_rf)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "href": "content/course/Modules/40-Models/randomforests.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "title": "Random Forests for Classification",
+    "section": "8. Final fit on full training set + evaluation on the held-out test set",
+    "text": "8. Final fit on full training set + evaluation on the held-out test set\n\nfinal_fit &lt;- last_fit(\n  final_wflow,\n  split   = hotels_split,\n  metrics = class_metrics\n)\n\n# Test-set performance\ncollect_metrics(final_fit)\n\n\n  \n\n\n# Predictions (class + probabilities) on the test set\ntest_predictions &lt;- collect_predictions(final_fit)\nhead(test_predictions)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#confusion-matrix-and-roc-curve",
+    "href": "content/course/Modules/40-Models/randomforests.html#confusion-matrix-and-roc-curve",
+    "title": "Random Forests for Classification",
+    "section": "9. Confusion matrix and ROC curve",
+    "text": "9. Confusion matrix and ROC curve\n\ntest_predictions |&gt;\n  conf_mat(truth = has_children, estimate = .pred_class)\n\n          Truth\nPrediction  yes   no\n       yes  126   18\n       no   138 2799\n\ntest_predictions |&gt;\n  roc_curve(truth = has_children, .pred_yes) |&gt;\n  autoplot() +\n  labs(title = \"ROC Curve — Predicting Whether a Hotel Stay Includes Children\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#variable-importance",
+    "href": "content/course/Modules/40-Models/randomforests.html#variable-importance",
+    "title": "Random Forests for Classification",
+    "section": "10. Variable importance",
+    "text": "10. Variable importance\n\nfinal_fit |&gt;\n  extract_fit_parsnip() |&gt;\n  vip(num_features = 15) +\n  labs(title = \"Random Forest Variable Importance\")\n\n\n\n\n\n\n\nNULL"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/randomforests.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "href": "content/course/Modules/40-Models/randomforests.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "title": "Random Forests for Classification",
+    "section": "11. (Optional) Extract the final fitted workflow for reuse / deployment",
+    "text": "11. (Optional) Extract the final fitted workflow for reuse / deployment\n\nfinal_wflow_fit &lt;- extract_workflow(final_fit)\n# saveRDS(final_wflow_fit, \"hotels_rf_workflow.rds\")\n\n# Example: predict on new/unseen data using the finalized workflow\n# predict(final_wflow_fit, new_data = some_new_data, type = \"prob\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html",
+    "href": "content/course/Modules/40-Models/svm.html",
+    "title": "Support Vector Machines",
+    "section": "",
+    "text": "The full, labeled Titanic dataset (with the Survived outcome) is part of the titanic package as titanic::titanic_train.\nPackages needed: tidymodels (includes kernlab via the “kernlab” engine):\n\n# install.packages(\"tidymodels\")\n# install.packages(\"kernlab\")\n# install.packages(\"titanic\")\n\nlibrary(tidymodels)\nlibrary(titanic)\nlibrary(kernlab)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#support-vector-machine-classification-with-tidymodels-titanic-dataset",
+    "href": "content/course/Modules/40-Models/svm.html#support-vector-machine-classification-with-tidymodels-titanic-dataset",
+    "title": "Support Vector Machines",
+    "section": "",
+    "text": "The full, labeled Titanic dataset (with the Survived outcome) is part of the titanic package as titanic::titanic_train.\nPackages needed: tidymodels (includes kernlab via the “kernlab” engine):\n\n# install.packages(\"tidymodels\")\n# install.packages(\"kernlab\")\n# install.packages(\"titanic\")\n\nlibrary(tidymodels)\nlibrary(titanic)\nlibrary(kernlab)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#load-and-prepare-the-data",
+    "href": "content/course/Modules/40-Models/svm.html#load-and-prepare-the-data",
+    "title": "Support Vector Machines",
+    "section": "1. Load and prepare the data",
+    "text": "1. Load and prepare the data\n\ntitanic_raw &lt;- as_tibble(titanic_train)\n\ntitanic_df &lt;- titanic_raw |&gt;\n  mutate(\n    Survived = factor(\n      if_else(Survived == 1, \"yes\", \"no\"),\n      levels = c(\"yes\", \"no\") # first level = the \"event\" of interest\n    ),\n    Pclass = factor(Pclass, levels = c(1, 2, 3), labels = c(\"1st\", \"2nd\", \"3rd\")),\n    Sex = factor(Sex),\n    Embarked = na_if(Embarked, \"\"),\n    Embarked = factor(Embarked)\n  ) |&gt;\n  # Name, Ticket, and Cabin are high-cardinality free-text/ID fields that\n  # need substantial feature engineering to be useful; PassengerId is just\n  # a row identifier. All are dropped for this example.\n  select(Survived, Pclass, Sex, Age, SibSp, Parch, Fare, Embarked)\n\nglimpse(titanic_df)\n\nRows: 891\nColumns: 8\n$ Survived &lt;fct&gt; no, yes, yes, yes, no, no, no, no, yes, yes, yes, yes, no, no…\n$ Pclass   &lt;fct&gt; 3rd, 1st, 3rd, 1st, 3rd, 3rd, 1st, 3rd, 3rd, 2nd, 3rd, 1st, 3…\n$ Sex      &lt;fct&gt; male, female, female, female, male, male, male, male, female,…\n$ Age      &lt;dbl&gt; 22, 38, 26, 35, 35, NA, 54, 2, 27, 14, 4, 58, 20, 39, 14, 55,…\n$ SibSp    &lt;int&gt; 1, 1, 0, 1, 0, 0, 0, 3, 0, 1, 1, 0, 0, 1, 0, 0, 4, 0, 1, 0, 0…\n$ Parch    &lt;int&gt; 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0, 5, 0, 0, 1, 0, 0, 0, 0…\n$ Fare     &lt;dbl&gt; 7.2500, 71.2833, 7.9250, 53.1000, 8.0500, 8.4583, 51.8625, 21…\n$ Embarked &lt;fct&gt; S, C, S, S, S, Q, S, S, S, C, S, S, S, S, S, S, Q, S, S, C, S…\n\ncount(titanic_df, Survived)\n\n\n  \n\n\ncolSums(is.na(titanic_df)) # Age and Embarked have missing values\n\nSurvived   Pclass      Sex      Age    SibSp    Parch     Fare Embarked \n       0        0        0      177        0        0        0        2"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#split-the-data-train-test",
+    "href": "content/course/Modules/40-Models/svm.html#split-the-data-train-test",
+    "title": "Support Vector Machines",
+    "section": "2. Split the data: train / test",
+    "text": "2. Split the data: train / test\n\nset.seed(123)\n\ntitanic_split &lt;- initial_split(titanic_df, prop = 0.80, strata = Survived)\ntitanic_train_set &lt;- training(titanic_split)\ntitanic_test_set &lt;- testing(titanic_split)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#preprocessing-recipe",
+    "href": "content/course/Modules/40-Models/svm.html#preprocessing-recipe",
+    "title": "Support Vector Machines",
+    "section": "3. Preprocessing recipe",
+    "text": "3. Preprocessing recipe\nSVMs are distance-based, so — unlike the random forest example — scaling numeric predictors matters a lot here. We also need to impute missing values and dummy-code factors, since kernlab’s SVM implementation requires a fully numeric predictor matrix.\n\ntitanic_rec &lt;-\n  recipe(Survived ~ ., data = titanic_train_set) |&gt;\n  step_impute_median(Age, Fare) |&gt;\n  step_impute_mode(Embarked) |&gt;\n  step_dummy(all_nominal_predictors()) |&gt;\n  step_zv(all_predictors()) |&gt;\n  step_normalize(all_numeric_predictors())"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#model-specification-radial-basis-function-kernel-tunable",
+    "href": "content/course/Modules/40-Models/svm.html#model-specification-radial-basis-function-kernel-tunable",
+    "title": "Support Vector Machines",
+    "section": "4. Model specification (radial basis function kernel, tunable)",
+    "text": "4. Model specification (radial basis function kernel, tunable)\n\nsvm_spec &lt;-\n  svm_rbf(\n    cost      = tune(),\n    rbf_sigma = tune()\n  ) |&gt;\n  set_engine(\"kernlab\") |&gt;\n  set_mode(\"classification\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#workflow-bundle-recipe-model",
+    "href": "content/course/Modules/40-Models/svm.html#workflow-bundle-recipe-model",
+    "title": "Support Vector Machines",
+    "section": "5. Workflow: bundle recipe + model",
+    "text": "5. Workflow: bundle recipe + model\n\ntitanic_wflow &lt;-\n  workflow() |&gt;\n  add_recipe(titanic_rec) |&gt;\n  add_model(svm_spec)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#tune-cost-and-rbf_sigma-via-cross-validation",
+    "href": "content/course/Modules/40-Models/svm.html#tune-cost-and-rbf_sigma-via-cross-validation",
+    "title": "Support Vector Machines",
+    "section": "6. Tune cost and rbf_sigma via cross-validation",
+    "text": "6. Tune cost and rbf_sigma via cross-validation\n\nset.seed(456)\ntitanic_folds &lt;- vfold_cv(titanic_train_set, v = 10, strata = Survived)\n\nclass_metrics &lt;- metric_set(roc_auc, accuracy, sensitivity, specificity)\n\nset.seed(789)\nsvm_grid &lt;- grid_regular(\n  cost(range = c(-5, 5)), # log2 scale: 2^-5 to 2^5\n  rbf_sigma(range = c(-5, 0)), # log10 scale: 1e-5 to 1\n  levels = 5\n)\n\nsvm_tune_results &lt;-\n  titanic_wflow |&gt;\n  tune_grid(\n    resamples = titanic_folds,\n    grid      = svm_grid,\n    metrics   = class_metrics\n  )\n\nmaximum number of iterations reached 0.009292639 -0.009257283maximum number of iterations reached 0.004636614 -0.004662125maximum number of iterations reached 0.009979506 -0.009934856maximum number of iterations reached 0.004640619 -0.004649566maximum number of iterations reached 0.01013137 -0.01008796maximum number of iterations reached 0.00522479 -0.005221429maximum number of iterations reached 0.009593184 -0.009555097maximum number of iterations reached 0.00465047 -0.004624215maximum number of iterations reached 0.009084122 -0.009052776maximum number of iterations reached 0.004670123 -0.004676457maximum number of iterations reached 0.00999773 -0.009954904maximum number of iterations reached 0.004669849 -0.00468095maximum number of iterations reached 0.009570994 -0.009533664maximum number of iterations reached 0.004506648 -0.004531009maximum number of iterations reached 0.00993294 -0.009891042maximum number of iterations reached 0.004869053 -0.004873603maximum number of iterations reached 0.009666797 -0.009626874maximum number of iterations reached 0.004480499 -0.004503718maximum number of iterations reached 0.01045123 -0.01040131maximum number of iterations reached 0.004641339 -0.004652208\n\n# Inspect the top-performing hyperparameter combinations by ROC AUC\nshow_best(svm_tune_results, metric = \"roc_auc\", n = 5)\n\n\n  \n\n\nautoplot(svm_tune_results)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#select-the-best-hyperparameters-and-finalize-the-workflow",
+    "href": "content/course/Modules/40-Models/svm.html#select-the-best-hyperparameters-and-finalize-the-workflow",
+    "title": "Support Vector Machines",
+    "section": "7. Select the best hyperparameters and finalize the workflow",
+    "text": "7. Select the best hyperparameters and finalize the workflow\n\nbest_svm &lt;- select_best(svm_tune_results, metric = \"roc_auc\")\n\nfinal_wflow &lt;- finalize_workflow(titanic_wflow, best_svm)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "href": "content/course/Modules/40-Models/svm.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "title": "Support Vector Machines",
+    "section": "8. Final fit on full training set + evaluation on the held-out test set",
+    "text": "8. Final fit on full training set + evaluation on the held-out test set\n\nfinal_fit &lt;- last_fit(\n  final_wflow,\n  split   = titanic_split,\n  metrics = class_metrics\n)\n\n# Test-set performance\ncollect_metrics(final_fit)\n\n\n  \n\n\n# Predictions (class + probabilities) on the test set\ntest_predictions &lt;- collect_predictions(final_fit)\nhead(test_predictions)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#confusion-matrix-and-roc-curve",
+    "href": "content/course/Modules/40-Models/svm.html#confusion-matrix-and-roc-curve",
+    "title": "Support Vector Machines",
+    "section": "9. Confusion matrix and ROC curve",
+    "text": "9. Confusion matrix and ROC curve\n\ntest_predictions |&gt;\n  conf_mat(truth = Survived, estimate = .pred_class)\n\n          Truth\nPrediction yes  no\n       yes  51   6\n       no   18 104\n\ntest_predictions |&gt;\n  roc_curve(truth = Survived, .pred_yes) |&gt;\n  autoplot() +\n  labs(title = \"ROC Curve — Predicting Titanic Passenger Survival (SVM)\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/svm.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "href": "content/course/Modules/40-Models/svm.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "title": "Support Vector Machines",
+    "section": "10. (Optional) Extract the final fitted workflow for reuse / deployment",
+    "text": "10. (Optional) Extract the final fitted workflow for reuse / deployment\n\nfinal_wflow_fit &lt;- extract_workflow(final_fit)\n# saveRDS(final_wflow_fit, \"titanic_svm_workflow.rds\")\n\n# Example: predict on new/unseen data using the finalized workflow\n# predict(final_wflow_fit, new_data = some_new_data, type = \"prob\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html",
+    "href": "content/course/Modules/40-Models/kmeans.html",
+    "title": "K-means Clustering",
+    "section": "",
+    "text": "NCI60 (from ISLR) contains gene expression measurements for 6,830 genes across 64 cancer cell lines. = It has no outcome variable — it’s classic unsupervised learning territory, used in ISLR’s clustering lab.\nWe cluster the cell lines by gene expression and compare the resulting clusters against the known cancer-type labels (which are NOT used in clustering, only for post-hoc evaluation).\n\ntidymodels itself doesn’t include clustering verbs — clustering support lives in the tidyclust extension package, which mirrors parsnip/workflows conventions (k_means(), set_engine(), workflow(), tune_cluster(), etc.).\nPackages needed: tidymodels, tidyclust, ISLR (for NCI60), factoextra (optional, for PCA visualization)\n\n# install.packages(\"tidymodels\")\n# install.packages(\"tidyclust\")\n# install.packages(\"ISLR\")\n\nlibrary(tidymodels)\nlibrary(tidyclust)\nlibrary(ISLR)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#k-means-clustering-with-tidymodels-tidyclust-nci60-dataset",
+    "href": "content/course/Modules/40-Models/kmeans.html#k-means-clustering-with-tidymodels-tidyclust-nci60-dataset",
+    "title": "K-means Clustering",
+    "section": "",
+    "text": "NCI60 (from ISLR) contains gene expression measurements for 6,830 genes across 64 cancer cell lines. = It has no outcome variable — it’s classic unsupervised learning territory, used in ISLR’s clustering lab.\nWe cluster the cell lines by gene expression and compare the resulting clusters against the known cancer-type labels (which are NOT used in clustering, only for post-hoc evaluation).\n\ntidymodels itself doesn’t include clustering verbs — clustering support lives in the tidyclust extension package, which mirrors parsnip/workflows conventions (k_means(), set_engine(), workflow(), tune_cluster(), etc.).\nPackages needed: tidymodels, tidyclust, ISLR (for NCI60), factoextra (optional, for PCA visualization)\n\n# install.packages(\"tidymodels\")\n# install.packages(\"tidyclust\")\n# install.packages(\"ISLR\")\n\nlibrary(tidymodels)\nlibrary(tidyclust)\nlibrary(ISLR)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#load-and-prepare-the-data",
+    "href": "content/course/Modules/40-Models/kmeans.html#load-and-prepare-the-data",
+    "title": "K-means Clustering",
+    "section": "1. Load and prepare the data",
+    "text": "1. Load and prepare the data\n\ndata(NCI60, package = \"ISLR\")\n\nnci_labs &lt;- NCI60$labs # known cancer type per cell line (64)\nnci_data &lt;- as_tibble(NCI60$data, .name_repair = \"unique\")\n\ndim(nci_data) # 64 cell lines x 6830 genes\n\n[1]   64 6830\n\ntable(nci_labs) # the cancer types we'll compare clusters against\n\nnci_labs\n     BREAST         CNS       COLON K562A-repro K562B-repro    LEUKEMIA \n          7           5           7           1           1           6 \nMCF7A-repro MCF7D-repro    MELANOMA       NSCLC     OVARIAN    PROSTATE \n          1           1           8           9           6           2 \n      RENAL     UNKNOWN \n          9           1"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#preprocessing-recipe",
+    "href": "content/course/Modules/40-Models/kmeans.html#preprocessing-recipe",
+    "title": "K-means Clustering",
+    "section": "2. Preprocessing recipe",
+    "text": "2. Preprocessing recipe\nGene expression columns are already on a common (microarray-normalized) scale, but standardizing each gene to mean 0 / sd 1 is still standard practice before k-means, since it’s a distance-based method and any gene with naturally larger variance would otherwise dominate the Euclidean distance calculation. Zero-variance genes (if any) are dropped.\n\nnci_rec &lt;-\n  recipe(~., data = nci_data) |&gt;\n  step_zv(all_predictors()) |&gt;\n  step_normalize(all_predictors()) |&gt;\n  step_pca(all_predictors(), num_comp = 10) # reduce 6,830 genes -&gt; 10 PCs"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#model-specification-tunable-number-of-clusters",
+    "href": "content/course/Modules/40-Models/kmeans.html#model-specification-tunable-number-of-clusters",
+    "title": "K-means Clustering",
+    "section": "3. Model specification (tunable number of clusters)",
+    "text": "3. Model specification (tunable number of clusters)\n\nkmeans_spec &lt;-\n  k_means(num_clusters = tune()) |&gt;\n  set_engine(\"stats\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#workflow-bundle-recipe-model",
+    "href": "content/course/Modules/40-Models/kmeans.html#workflow-bundle-recipe-model",
+    "title": "K-means Clustering",
+    "section": "4. Workflow: bundle recipe + model",
+    "text": "4. Workflow: bundle recipe + model\n\nnci_wflow &lt;-\n  workflow() |&gt;\n  add_recipe(nci_rec) |&gt;\n  add_model(kmeans_spec)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#choose-k-via-resampling-cluster-metrics",
+    "href": "content/course/Modules/40-Models/kmeans.html#choose-k-via-resampling-cluster-metrics",
+    "title": "K-means Clustering",
+    "section": "5. Choose k via resampling + cluster metrics",
+    "text": "5. Choose k via resampling + cluster metrics\nWith only 64 observations, we use bootstrap resamples rather than v-fold CV (there’s no outcome to “predict,” so resampling here is purely to get a stability-aware estimate of cluster quality across k).\n\nset.seed(123)\nnci_boots &lt;- bootstraps(nci_data, times = 3)\n\nk_grid &lt;- tibble(num_clusters = c(2, 4, 6))\n\nnci_tune_results &lt;-\n  nci_wflow |&gt;\n  tune_cluster(\n    resamples = nci_boots,\n    grid      = k_grid,\n    metrics   = cluster_metric_set(sse_within_total, sse_total, sse_ratio),\n    # control   = control_cluster(verbose = TRUE)\n  )\n\n# \"Elbow plot\": within-cluster SSE ratio vs. number of clusters\nnci_tune_results |&gt;\n  collect_metrics() |&gt;\n  filter(.metric == \"sse_ratio\") |&gt;\n  ggplot(aes(x = num_clusters, y = mean)) +\n  geom_line() +\n  geom_point() +\n  scale_x_continuous(breaks = 2:10) +\n  labs(\n    title = \"Elbow Plot — Choosing k for NCI60 K-Means\",\n    x = \"Number of clusters (k)\",\n    y = \"Mean SSE ratio (within-cluster SSE / total SSE)\"\n  ) +\n  theme_minimal()\n\n\n\n\n\n\nshow_best(nci_tune_results, metric = \"sse_ratio\", n = 5)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#finalize-the-workflow-with-a-chosen-k",
+    "href": "content/course/Modules/40-Models/kmeans.html#finalize-the-workflow-with-a-chosen-k",
+    "title": "K-means Clustering",
+    "section": "6. Finalize the workflow with a chosen k",
+    "text": "6. Finalize the workflow with a chosen k\n\nPick k using the elbow plot above (where adding another cluster stops producing a meaningful drop in SSE ratio). - ISLR’s own clustering lab settles on 4 clusters for NCI60 as a reasonable, interpretable choice — used here directly, but feel free to substitute the elbow-selected value.\n\n\nfinal_k &lt;- 4\n\nfinal_wflow &lt;- nci_wflow |&gt;\n  finalize_workflow_tidyclust(tibble(num_clusters = final_k))"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#fit-the-final-k-means-model",
+    "href": "content/course/Modules/40-Models/kmeans.html#fit-the-final-k-means-model",
+    "title": "K-means Clustering",
+    "section": "7. Fit the final k-means model",
+    "text": "7. Fit the final k-means model\n\nset.seed(456)\nnci_fit &lt;- fit(final_wflow, data = nci_data)\n# Cluster centroids (mean expression profile per cluster, in normalized units)\nnci_fit |&gt; extract_centroids()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#extract-cluster-assignments-and-compare-to-known-cancer-types",
+    "href": "content/course/Modules/40-Models/kmeans.html#extract-cluster-assignments-and-compare-to-known-cancer-types",
+    "title": "K-means Clustering",
+    "section": "8. Extract cluster assignments and compare to known cancer types",
+    "text": "8. Extract cluster assignments and compare to known cancer types\n\ncluster_assignments &lt;- extract_cluster_assignment(nci_fit)\n\nnci_results &lt;- tibble(\n  cell_line     = seq_along(nci_labs),\n  cancer_type   = nci_labs,\n  cluster       = cluster_assignments$.cluster\n)\n\n# Cross-tabulate clusters against known cancer types (as in the ISLR lab)\nnci_results |&gt;\n  count(cluster, cancer_type) |&gt;\n  pivot_wider(names_from = cancer_type, values_from = n, values_fill = 0)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#evaluate-overall-cluster-quality",
+    "href": "content/course/Modules/40-Models/kmeans.html#evaluate-overall-cluster-quality",
+    "title": "K-means Clustering",
+    "section": "9. Evaluate overall cluster quality",
+    "text": "9. Evaluate overall cluster quality\n\nnci_fit |&gt; sse_within_total()\n\n\n  \n\n\nnci_fit |&gt; sse_ratio()\n\n\n  \n\n\n# Silhouette needs the (preprocessed) data used for clustering\nnci_baked &lt;- bake(extract_recipe(nci_fit), new_data = nci_data)\nnci_fit |&gt; silhouette_avg(nci_baked)\n\nError in `hardhat::forge()`:\n! The required columns \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\",\n  \"10\", \"11\", \"12\", \"13\", \"14\", \"15\", \"16\", \"17\", \"18\", …, \"6829\", and \"6830\"\n  are missing."
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#visualize-clusters-on-the-first-two-principal-components",
+    "href": "content/course/Modules/40-Models/kmeans.html#visualize-clusters-on-the-first-two-principal-components",
+    "title": "K-means Clustering",
+    "section": "10. Visualize clusters on the first two principal components",
+    "text": "10. Visualize clusters on the first two principal components\nAs in the ISLR lab, plotting on PCA scores gives a 2D view of a fundamentally high-dimensional (6,830-gene) clustering result.\n\nnci_pca &lt;- prcomp(nci_baked, scale. = FALSE) # already standardized upstream\n\npca_scores &lt;- as_tibble(nci_pca$x[, 1:2]) |&gt;\n  mutate(\n    cluster     = factor(cluster_assignments$.cluster),\n    cancer_type = nci_labs\n  )\n\nggplot(pca_scores, aes(x = PC1, y = PC2, color = cluster)) +\n  geom_point(size = 2) +\n  labs(\n    title = \"NCI60 Cell Lines Clustered by Gene Expression (k = 4)\",\n    subtitle = \"Projected onto the first two principal components\",\n    x = \"PC1\", y = \"PC2\", color = \"Cluster\"\n  ) +\n  theme_minimal()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/kmeans.html#optional-extract-the-final-fitted-workflow-for-reuse",
+    "href": "content/course/Modules/40-Models/kmeans.html#optional-extract-the-final-fitted-workflow-for-reuse",
+    "title": "K-means Clustering",
+    "section": "11. (Optional) Extract the final fitted workflow for reuse",
+    "text": "11. (Optional) Extract the final fitted workflow for reuse\n\n# saveRDS(nci_fit, \"nci60_kmeans_workflow.rds\")\n\n# Example: assign new/unseen samples to the nearest existing cluster\n# predict(nci_fit, new_data = some_new_data)"
+  },
+  {
+    "objectID": "content/course/listing.html",
+    "href": "content/course/listing.html",
+    "title": "Tidymodels: ML and AI in R, from Algorithms to Deployment",
+    "section": "",
+    "text": "Error in `knitr::include_graphics()`:\n! Cannot find the file(s): \"\""
+  },
+  {
+    "objectID": "content/course/listing.html#abstract",
+    "href": "content/course/listing.html#abstract",
+    "title": "Tidymodels: ML and AI in R, from Algorithms to Deployment",
+    "section": "Abstract",
+    "text": "Abstract\nMachine Learning and AI algorithms will be understood and implemented in R, using the tidy idiom. This is a course for students who have resonable familiarity in Data Analytics, and are familiar with the R language, and the tidyverse idiom. The course will cover the following topics: - Installation of the tidymodels packages - Different types of ML/AI purposes and algorithms (e.g. Classification / Regression / Clustering / Deep Learning) - Data Preparation and Sampling - Cross-Validation and Hyperparameter Tuning - A consistent style of programming in R regardless of purpose or algorithm -\n\n\n“”"
+  },
+  {
+    "objectID": "content/course/listing.html#modules",
+    "href": "content/course/listing.html#modules",
+    "title": "Tidymodels: ML and AI in R, from Algorithms to Deployment",
+    "section": "Modules",
+    "text": "Modules"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html",
+    "href": "content/course/Modules/40-Models/boosting.html",
+    "title": "Boosting",
+    "section": "",
+    "text": "We will replicate ISLR Lab 8.3.4 — The original lab uses the gbm package to fit boosted regression trees on the Boston housing data, predicting medv (median home value). parsnip has no native “gbm” engine, so we use boost_tree() with the “xgboost” engine — the standard tidymodels equivalent for gradient boosting. Argument mapping used throughout:\n\n\ngbm argument -&gt; parsnip / boost_tree argument\nn.trees -&gt; trees\ninteraction.depth -&gt; tree_depth\nshrinkage -&gt; learn_rate\ndistribution=“gaussian” -&gt; set_mode(“regression”)\n\n\nPackages needed: tidymodels, xgboost, MASS (for the original Boston data), vip (variable importance), pdp (partial dependence, as in the book)\n\n# install.packages(\"tidymodels\")\n# install.packages(\"xgboost\")\n# install.packages(\"vip\")\n# install.packages(\"pdp\")\n\nlibrary(tidymodels)\nlibrary(vip)\nlibrary(pdp)\nlibrary(xgboost)\ntidymodels_prefer() # resolves MASS::select() vs dplyr::select(), etc."
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#boosting-with-tidymodels",
+    "href": "content/course/Modules/40-Models/boosting.html#boosting-with-tidymodels",
+    "title": "Boosting",
+    "section": "",
+    "text": "We will replicate ISLR Lab 8.3.4 — The original lab uses the gbm package to fit boosted regression trees on the Boston housing data, predicting medv (median home value). parsnip has no native “gbm” engine, so we use boost_tree() with the “xgboost” engine — the standard tidymodels equivalent for gradient boosting. Argument mapping used throughout:\n\n\ngbm argument -&gt; parsnip / boost_tree argument\nn.trees -&gt; trees\ninteraction.depth -&gt; tree_depth\nshrinkage -&gt; learn_rate\ndistribution=“gaussian” -&gt; set_mode(“regression”)\n\n\nPackages needed: tidymodels, xgboost, MASS (for the original Boston data), vip (variable importance), pdp (partial dependence, as in the book)\n\n# install.packages(\"tidymodels\")\n# install.packages(\"xgboost\")\n# install.packages(\"vip\")\n# install.packages(\"pdp\")\n\nlibrary(tidymodels)\nlibrary(vip)\nlibrary(pdp)\nlibrary(xgboost)\ntidymodels_prefer() # resolves MASS::select() vs dplyr::select(), etc."
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#load-the-data",
+    "href": "content/course/Modules/40-Models/boosting.html#load-the-data",
+    "title": "Boosting",
+    "section": "1. Load the data",
+    "text": "1. Load the data\nMASS::Boston is the original dataset used in the 1st-edition ISLR lab.\n\ndata(Boston, package = \"MASS\")\nboston &lt;- as_tibble(Boston)\n\nglimpse(boston)\n\nRows: 506\nColumns: 14\n$ crim    &lt;dbl&gt; 0.00632, 0.02731, 0.02729, 0.03237, 0.06905, 0.02985, 0.08829,…\n$ zn      &lt;dbl&gt; 18.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12.5, 12.5, 12.5, 12.5, 12.5, 1…\n$ indus   &lt;dbl&gt; 2.31, 7.07, 7.07, 2.18, 2.18, 2.18, 7.87, 7.87, 7.87, 7.87, 7.…\n$ chas    &lt;int&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,…\n$ nox     &lt;dbl&gt; 0.538, 0.469, 0.469, 0.458, 0.458, 0.458, 0.524, 0.524, 0.524,…\n$ rm      &lt;dbl&gt; 6.575, 6.421, 7.185, 6.998, 7.147, 6.430, 6.012, 6.172, 5.631,…\n$ age     &lt;dbl&gt; 65.2, 78.9, 61.1, 45.8, 54.2, 58.7, 66.6, 96.1, 100.0, 85.9, 9…\n$ dis     &lt;dbl&gt; 4.0900, 4.9671, 4.9671, 6.0622, 6.0622, 6.0622, 5.5605, 5.9505…\n$ rad     &lt;int&gt; 1, 2, 2, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4,…\n$ tax     &lt;dbl&gt; 296, 242, 242, 222, 222, 222, 311, 311, 311, 311, 311, 311, 31…\n$ ptratio &lt;dbl&gt; 15.3, 17.8, 17.8, 18.7, 18.7, 18.7, 15.2, 15.2, 15.2, 15.2, 15…\n$ black   &lt;dbl&gt; 396.90, 396.90, 392.83, 394.63, 396.90, 394.12, 395.60, 396.90…\n$ lstat   &lt;dbl&gt; 4.98, 9.14, 4.03, 2.94, 5.33, 5.21, 12.43, 19.15, 29.93, 17.10…\n$ medv    &lt;dbl&gt; 24.0, 21.6, 34.7, 33.4, 36.2, 28.7, 22.9, 27.1, 16.5, 18.9, 15…"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#recreate-the-books-exact-traintest-split",
+    "href": "content/course/Modules/40-Models/boosting.html#recreate-the-books-exact-traintest-split",
+    "title": "Boosting",
+    "section": "2. Recreate the book’s exact train/test split",
+    "text": "2. Recreate the book’s exact train/test split\n\n\n\n\n\n\nNote\n\n\n\n\nThe lab uses: set.seed(1); train &lt;- sample(1:nrow(Boston), nrow(Boston)/2)\nWe reproduce that exactly, then wrap the indices into an rsample split\nobject with make_splits() so the rest of the pipeline can use standard\ntidymodels verbs (training(), testing()).\n\n\n\n\nset.seed(1)\ntrain_idx &lt;- sample(seq_len(nrow(boston)), size = nrow(boston) / 2)\ntest_idx &lt;- setdiff(seq_len(nrow(boston)), train_idx)\n\nboston_split &lt;- make_splits(\n  x    = list(analysis = train_idx, assessment = test_idx),\n  data = boston\n)\nboston_train &lt;- training(boston_split)\nboston_test &lt;- testing(boston_split)\n\nnrow(boston_train) # matches length(train) == 253 in the book\n\n[1] 253"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#preprocessing-recipe",
+    "href": "content/course/Modules/40-Models/boosting.html#preprocessing-recipe",
+    "title": "Boosting",
+    "section": "3. Preprocessing recipe",
+    "text": "3. Preprocessing recipe\nBoosted trees need no dummy-coding, centering, or scaling. The recipe here is effectively a pass-through, included mainly for pipeline consistency.\n\nboston_rec &lt;- recipe(medv ~ ., data = boston_train)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#model-specification-1",
+    "href": "content/course/Modules/40-Models/boosting.html#model-specification-1",
+    "title": "Boosting",
+    "section": "4. Model specification #1",
+    "text": "4. Model specification #1\nWe match the book’s first gbm() call:\n\nBook:\n\nset.seed(1)\nboost.boston &lt;- gbm(medv ~ ., data = Boston[train, ], distribution = “gaussian”, n.trees = 5000, interaction.depth = 4)\n(shrinkage unspecified -&gt; gbm’s default of 0.001)\n\n\n\nboost_spec_default_shrinkage &lt;-\n  boost_tree(\n    trees      = 5000,\n    tree_depth = 4,\n    learn_rate = 0.001\n  ) |&gt;\n  set_engine(\"xgboost\") |&gt;\n  set_mode(\"regression\")\nboston_wflow_1 &lt;-\n  workflow() |&gt;\n  add_recipe(boston_rec) |&gt;\n  add_model(boost_spec_default_shrinkage)\n\nset.seed(1)\nboston_fit_1 &lt;- fit(boston_wflow_1, data = boston_train)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#variable-importance-relative-influence-in-the-books-summary",
+    "href": "content/course/Modules/40-Models/boosting.html#variable-importance-relative-influence-in-the-books-summary",
+    "title": "Boosting",
+    "section": "5. Variable importance (“relative influence” in the book’s summary())",
+    "text": "5. Variable importance (“relative influence” in the book’s summary())\n\nboston_fit_1 |&gt;\n  extract_fit_parsnip() |&gt;\n  vip(num_features = 13) +\n  labs(title = \"Relative Influence of Predictors (Boosted Trees)\")\n\n\n\n\n\n\n\nNULL"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#partial-dependence-plots-for-lstat-and-rm",
+    "href": "content/course/Modules/40-Models/boosting.html#partial-dependence-plots-for-lstat-and-rm",
+    "title": "Boosting",
+    "section": "6. Partial dependence plots for lstat and rm",
+    "text": "6. Partial dependence plots for lstat and rm\n\nBook:\n\nplot(boost.boston, i = “lstat”)\nplot(boost.boston, i = “rm”)\npdp::partial() works directly on the fitted workflow.\n\n\n\npred_wrapper &lt;- function(object, newdata) {\n  predict(object, new_data = newdata)$.pred\n}\n\npdp_lstat &lt;- pdp::partial(\n  boston_fit_1,\n  pred.var = \"lstat\",\n  train    = boston_train,\n  pred.fun = pred_wrapper\n)\n\nautoplot(pdp_lstat) +\n  labs(title = \"Partial Dependence on lstat\", y = \"medv\")\n\n\n\n\n\n\npdp_rm &lt;- pdp::partial(\n  boston_fit_1,\n  pred.var = \"rm\",\n  train    = boston_train,\n  type     = \"regression\",\n  pred.fun = pred_wrapper\n)\nautoplot(pdp_rm) +\n  labs(title = \"Partial Dependence on rm\", y = \"medv\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#predict-on-the-test-set-and-compute-test-mse",
+    "href": "content/course/Modules/40-Models/boosting.html#predict-on-the-test-set-and-compute-test-mse",
+    "title": "Boosting",
+    "section": "7. Predict on the test set and compute test MSE",
+    "text": "7. Predict on the test set and compute test MSE\n\n\n\n\n\n\nNote\n\n\n\nBook: - yhat.boost &lt;- predict(boost.boston, newdata = Boston[-train, ], n.trees = 5000) - mean((yhat.boost - boston.test)^2)\n\n\n\nboston_preds_1 &lt;- predict(boston_fit_1, new_data = boston_test) |&gt;\n  bind_cols(boston_test |&gt; select(medv))\n\ntest_mse_1 &lt;- mean((boston_preds_1$.pred - boston_preds_1$medv)^2)\ntest_mse_1 # compare against the book's reported ~18.85 (gbm, may vary by engine/version)\n\n[1] 22.06423\n\n# Equivalent yardstick metrics, for reference\nboston_preds_1 |&gt; rmse(truth = medv, estimate = .pred)\n\n\n  \n\n\nboston_preds_1 |&gt; rsq(truth = medv, estimate = .pred)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#model-specification-2-higher-shrinkage-as-in-the-books-comparison",
+    "href": "content/course/Modules/40-Models/boosting.html#model-specification-2-higher-shrinkage-as-in-the-books-comparison",
+    "title": "Boosting",
+    "section": "8. Model specification #2 — higher shrinkage, as in the book’s comparison",
+    "text": "8. Model specification #2 — higher shrinkage, as in the book’s comparison\n\n\n\n\n\n\nNote\n\n\n\nBook:\n\nboost.boston &lt;- gbm(medv ~ ., data = Boston[train, ],\n                   distribution = \"gaussian\", n.trees = 5000,\n                   interaction.depth = 4, shrinkage = 0.2, verbose = F)\nyhat.boost &lt;- predict(boost.boston, newdata = Boston[-train, ], n.trees = 5000)\nmean((yhat.boost - boston.test)^2) # book reports ~15.07 (lower/better)\n\n\n\n\nboost_spec_shrink_0.2 &lt;-\n  boost_tree(\n    trees      = 5000,\n    tree_depth = 4,\n    learn_rate = 0.2\n  ) |&gt;\n  set_engine(\"xgboost\") |&gt;\n  set_mode(\"regression\")\n\nboston_wflow_2 &lt;-\n  workflow() |&gt;\n  add_recipe(boston_rec) |&gt;\n  add_model(boost_spec_shrink_0.2)\nset.seed(1)\nboston_fit_2 &lt;- fit(boston_wflow_2, data = boston_train)\n\nboston_preds_2 &lt;- predict(boston_fit_2, new_data = boston_test) |&gt;\n  bind_cols(boston_test |&gt; select(medv))\n\ntest_mse_2 &lt;- mean((boston_preds_2$.pred - boston_preds_2$medv)^2)\ntest_mse_2\n\n[1] 21.6426"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#compare-the-two-shrinkage-values-as-the-book-does",
+    "href": "content/course/Modules/40-Models/boosting.html#compare-the-two-shrinkage-values-as-the-book-does",
+    "title": "Boosting",
+    "section": "9. Compare the two shrinkage values, as the book does",
+    "text": "9. Compare the two shrinkage values, as the book does\n\ntibble(\n  model       = c(\"learn_rate = 0.001 (gbm default)\", \"learn_rate = 0.2\"),\n  test_mse    = c(test_mse_1, test_mse_2)\n)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/boosting.html#notes-on-fidelity-to-the-original-lab",
+    "href": "content/course/Modules/40-Models/boosting.html#notes-on-fidelity-to-the-original-lab",
+    "title": "Boosting",
+    "section": "Notes on fidelity to the original lab",
+    "text": "Notes on fidelity to the original lab\n\n\nxgboost and gbm implement gradient boosting slightly differently\n(e.g. regularization terms, split-finding algorithm), so exact MSE\nvalues won’t match the book number-for-number, but the qualitative\nresult should replicate: a higher learn_rate / shrinkage noticeably\nchanges test MSE, and lstat and rm emerge as the most influential\npredictors, matching the book’s summary() output.\n\nIf an exact match to gbm’s algorithm is important, the bonsai package\n\nalso offers a “lightgbm” engine for boost_tree(), or gbm can be called\ndirectly as in the original lab; xgboost is used here as it’s the\ndefault, most widely supported boosting engine in parsnip."
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html",
+    "href": "content/course/Modules/40-Models/logistic.html",
+    "title": "Logistic Regression",
+    "section": "",
+    "text": "Defaultis the classic textbook binary-classification dataset: 10,000 simulated credit-card customers, predicting whether each one defaults (Yes/No) from their student status, credit card balance, and income.\nPackages needed: tidymodels, ISLR (for the Default data)\n\nlibrary(tidymodels)\nlibrary(ISLR)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#logistic-regression-with-tidymodels-islr-default-dataset",
+    "href": "content/course/Modules/40-Models/logistic.html#logistic-regression-with-tidymodels-islr-default-dataset",
+    "title": "Logistic Regression",
+    "section": "",
+    "text": "Defaultis the classic textbook binary-classification dataset: 10,000 simulated credit-card customers, predicting whether each one defaults (Yes/No) from their student status, credit card balance, and income.\nPackages needed: tidymodels, ISLR (for the Default data)\n\nlibrary(tidymodels)\nlibrary(ISLR)\ntidymodels_prefer()"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#load-and-inspect-the-data",
+    "href": "content/course/Modules/40-Models/logistic.html#load-and-inspect-the-data",
+    "title": "Logistic Regression",
+    "section": "1. Load and inspect the data",
+    "text": "1. Load and inspect the data\n\ndata(Default, package = \"ISLR\")\n\ndefault &lt;- as_tibble(Default)\n\nglimpse(default)\n\nRows: 10,000\nColumns: 4\n$ default &lt;fct&gt; No, No, No, No, No, No, No, No, No, No, No, No, No, No, No, No…\n$ student &lt;fct&gt; No, Yes, No, No, No, Yes, No, Yes, No, No, Yes, Yes, No, No, N…\n$ balance &lt;dbl&gt; 729.5265, 817.1804, 1073.5492, 529.2506, 785.6559, 919.5885, 8…\n$ income  &lt;dbl&gt; 44361.625, 12106.135, 31767.139, 35704.494, 38463.496, 7491.55…\n\ncount(default, default) # note the class imbalance: ~3.3% default = \"Yes\""
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#split-the-data-train-test",
+    "href": "content/course/Modules/40-Models/logistic.html#split-the-data-train-test",
+    "title": "Logistic Regression",
+    "section": "2. Split the data: train / test",
+    "text": "2. Split the data: train / test\n\nset.seed(123)\n\ndefault_split &lt;- initial_split(default, prop = 0.80, strata = default)\ndefault_train &lt;- training(default_split)\ndefault_test &lt;- testing(default_split)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#preprocessing-recipe",
+    "href": "content/course/Modules/40-Models/logistic.html#preprocessing-recipe",
+    "title": "Logistic Regression",
+    "section": "3. Preprocessing recipe",
+    "text": "3. Preprocessing recipe\n\ndefault_rec &lt;-\n  recipe(default ~ student + balance + income, data = default_train) |&gt;\n  step_dummy(all_nominal_predictors()) |&gt;\n  step_zv(all_predictors()) |&gt;\n  step_normalize(all_numeric_predictors())"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#model-specification",
+    "href": "content/course/Modules/40-Models/logistic.html#model-specification",
+    "title": "Logistic Regression",
+    "section": "4. Model specification",
+    "text": "4. Model specification\n\nlogreg_spec &lt;-\n  logistic_reg() |&gt;\n  set_engine(\"glm\") |&gt;\n  set_mode(\"classification\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#workflow-bundle-recipe-model",
+    "href": "content/course/Modules/40-Models/logistic.html#workflow-bundle-recipe-model",
+    "title": "Logistic Regression",
+    "section": "5. Workflow: bundle recipe + model",
+    "text": "5. Workflow: bundle recipe + model\n\ndefault_wflow &lt;-\n  workflow() |&gt;\n  add_recipe(default_rec) |&gt;\n  add_model(logreg_spec)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#fit-on-the-training-data",
+    "href": "content/course/Modules/40-Models/logistic.html#fit-on-the-training-data",
+    "title": "Logistic Regression",
+    "section": "6. Fit on the training data",
+    "text": "6. Fit on the training data\n\ndefault_fit &lt;- fit(default_wflow, data = default_train)\n\n# Tidy view of coefficients (log-odds scale), sorted by magnitude\ndefault_fit |&gt;\n  extract_fit_parsnip() |&gt;\n  tidy() |&gt;\n  arrange(desc(abs(estimate)))"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#evaluate-with-10-fold-cross-validation-on-training-data",
+    "href": "content/course/Modules/40-Models/logistic.html#evaluate-with-10-fold-cross-validation-on-training-data",
+    "title": "Logistic Regression",
+    "section": "7. Evaluate with 10-fold cross-validation (on training data)",
+    "text": "7. Evaluate with 10-fold cross-validation (on training data)\n\nset.seed(456)\ndefault_folds &lt;- vfold_cv(default_train, v = 10, strata = default)\n\n# \"Yes\" is the event of interest but comes second alphabetically, so tell\n# yardstick which level counts as the \"event\" for sensitivity/specificity\nclass_metrics &lt;- metric_set(roc_auc, accuracy, sensitivity, specificity)\n\ndefault_cv_results &lt;-\n  default_wflow |&gt;\n  fit_resamples(\n    resamples = default_folds,\n    metrics   = class_metrics,\n    control   = control_resamples(save_pred = TRUE)\n  )\n\ncollect_metrics(default_cv_results)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "href": "content/course/Modules/40-Models/logistic.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "title": "Logistic Regression",
+    "section": "8. Final fit on full training set + evaluation on the held-out test set",
+    "text": "8. Final fit on full training set + evaluation on the held-out test set\n\nfinal_fit &lt;- last_fit(\n  default_wflow,\n  split   = default_split,\n  metrics = class_metrics\n)\n# Test-set performance\ncollect_metrics(final_fit)\n\n\n  \n\n\n# Predictions (class + probabilities) on the test set\ntest_predictions &lt;- collect_predictions(final_fit)\nhead(test_predictions)"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#confusion-matrix-and-roc-curve",
+    "href": "content/course/Modules/40-Models/logistic.html#confusion-matrix-and-roc-curve",
+    "title": "Logistic Regression",
+    "section": "9. Confusion matrix and ROC curve",
+    "text": "9. Confusion matrix and ROC curve\n\ntest_predictions |&gt;\n  conf_mat(truth = default, estimate = .pred_class)\n\n          Truth\nPrediction   No  Yes\n       No  1923   50\n       Yes    8   19\n\ntest_predictions |&gt;\n  roc_curve(truth = default, .pred_Yes) |&gt;\n  autoplot() +\n  labs(title = \"ROC Curve — Predicting Credit Card Default\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#optional-adjust-the-classification-threshold",
+    "href": "content/course/Modules/40-Models/logistic.html#optional-adjust-the-classification-threshold",
+    "title": "Logistic Regression",
+    "section": "10. (Optional) Adjust the classification threshold",
+    "text": "10. (Optional) Adjust the classification threshold\nBecause defaults are rare (~3.3%), the default 0.5 probability threshold will classify almost everyone as “No”. Lowering the threshold trades some precision for much better recall on the minority class.\n\ntest_predictions |&gt;\n  mutate(.pred_class_alt = factor(if_else(.pred_Yes &gt; 0.2, \"Yes\", \"No\"),\n    levels = levels(default)\n  )) |&gt;\n  conf_mat(truth = default, estimate = .pred_class_alt)\n\n          Truth\nPrediction   No  Yes\n       No  1876   29\n       Yes   55   40"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/logistic.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "href": "content/course/Modules/40-Models/logistic.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "title": "Logistic Regression",
+    "section": "11. (Optional) Extract the final fitted workflow for reuse / deployment",
+    "text": "11. (Optional) Extract the final fitted workflow for reuse / deployment\n\nfinal_wflow_fit &lt;- extract_workflow(final_fit)\n# saveRDS(final_wflow_fit, \"default_logreg_workflow.rds\")\n\n# Example: predict on new/unseen data using the finalized workflow\n# predict(final_wflow_fit, new_data = some_new_data, type = \"prob\")"
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html",
+    "href": "content/course/Modules/40-Models/regression.html",
+    "title": "Linear Regression with tidymodels",
+    "section": "",
+    "text": "Packages needed: tidymodels (includes rsample, recipes, parsnip, workflows, tune, yardstick, etc.), and the AMES data itself, which ships in themodeldata package (a tidymodels package) as ames.\n\nlibrary(tidymodels)\ntidymodels_prefer() # resolves common function-name conflicts (e.g. select())",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#linear-regression-with-tidymodels-ames-housing-dataset",
+    "href": "content/course/Modules/40-Models/regression.html#linear-regression-with-tidymodels-ames-housing-dataset",
+    "title": "Linear Regression with tidymodels",
+    "section": "",
+    "text": "Packages needed: tidymodels (includes rsample, recipes, parsnip, workflows, tune, yardstick, etc.), and the AMES data itself, which ships in themodeldata package (a tidymodels package) as ames.\n\nlibrary(tidymodels)\ntidymodels_prefer() # resolves common function-name conflicts (e.g. select())",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#load-and-inspect-the-data",
+    "href": "content/course/Modules/40-Models/regression.html#load-and-inspect-the-data",
+    "title": "Linear Regression with tidymodels",
+    "section": "1. Load and inspect the data",
+    "text": "1. Load and inspect the data\n\ndata(ames, package = \"modeldata\")\n\n# Sale_Price is right-skewed, so it's common practice to model log10(price)\names &lt;- ames |&gt;\n  mutate(Sale_Price = log10(Sale_Price))\n\nglimpse(ames)\n\nRows: 2,930\nColumns: 74\n$ MS_SubClass        &lt;fct&gt; One_Story_1946_and_Newer_All_Styles, One_Story_1946…\n$ MS_Zoning          &lt;fct&gt; Residential_Low_Density, Residential_High_Density, …\n$ Lot_Frontage       &lt;dbl&gt; 141, 80, 81, 93, 74, 78, 41, 43, 39, 60, 75, 0, 63,…\n$ Lot_Area           &lt;int&gt; 31770, 11622, 14267, 11160, 13830, 9978, 4920, 5005…\n$ Street             &lt;fct&gt; Pave, Pave, Pave, Pave, Pave, Pave, Pave, Pave, Pav…\n$ Alley              &lt;fct&gt; No_Alley_Access, No_Alley_Access, No_Alley_Access, …\n$ Lot_Shape          &lt;fct&gt; Slightly_Irregular, Regular, Slightly_Irregular, Re…\n$ Land_Contour       &lt;fct&gt; Lvl, Lvl, Lvl, Lvl, Lvl, Lvl, Lvl, HLS, Lvl, Lvl, L…\n$ Utilities          &lt;fct&gt; AllPub, AllPub, AllPub, AllPub, AllPub, AllPub, All…\n$ Lot_Config         &lt;fct&gt; Corner, Inside, Corner, Corner, Inside, Inside, Ins…\n$ Land_Slope         &lt;fct&gt; Gtl, Gtl, Gtl, Gtl, Gtl, Gtl, Gtl, Gtl, Gtl, Gtl, G…\n$ Neighborhood       &lt;fct&gt; North_Ames, North_Ames, North_Ames, North_Ames, Gil…\n$ Condition_1        &lt;fct&gt; Norm, Feedr, Norm, Norm, Norm, Norm, Norm, Norm, No…\n$ Condition_2        &lt;fct&gt; Norm, Norm, Norm, Norm, Norm, Norm, Norm, Norm, Nor…\n$ Bldg_Type          &lt;fct&gt; OneFam, OneFam, OneFam, OneFam, OneFam, OneFam, Twn…\n$ House_Style        &lt;fct&gt; One_Story, One_Story, One_Story, One_Story, Two_Sto…\n$ Overall_Cond       &lt;fct&gt; Average, Above_Average, Above_Average, Average, Ave…\n$ Year_Built         &lt;int&gt; 1960, 1961, 1958, 1968, 1997, 1998, 2001, 1992, 199…\n$ Year_Remod_Add     &lt;int&gt; 1960, 1961, 1958, 1968, 1998, 1998, 2001, 1992, 199…\n$ Roof_Style         &lt;fct&gt; Hip, Gable, Hip, Hip, Gable, Gable, Gable, Gable, G…\n$ Roof_Matl          &lt;fct&gt; CompShg, CompShg, CompShg, CompShg, CompShg, CompSh…\n$ Exterior_1st       &lt;fct&gt; BrkFace, VinylSd, Wd Sdng, BrkFace, VinylSd, VinylS…\n$ Exterior_2nd       &lt;fct&gt; Plywood, VinylSd, Wd Sdng, BrkFace, VinylSd, VinylS…\n$ Mas_Vnr_Type       &lt;fct&gt; Stone, None, BrkFace, None, None, BrkFace, None, No…\n$ Mas_Vnr_Area       &lt;dbl&gt; 112, 0, 108, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6…\n$ Exter_Cond         &lt;fct&gt; Typical, Typical, Typical, Typical, Typical, Typica…\n$ Foundation         &lt;fct&gt; CBlock, CBlock, CBlock, CBlock, PConc, PConc, PConc…\n$ Bsmt_Cond          &lt;fct&gt; Good, Typical, Typical, Typical, Typical, Typical, …\n$ Bsmt_Exposure      &lt;fct&gt; Gd, No, No, No, No, No, Mn, No, No, No, No, No, No,…\n$ BsmtFin_Type_1     &lt;fct&gt; BLQ, Rec, ALQ, ALQ, GLQ, GLQ, GLQ, ALQ, GLQ, Unf, U…\n$ BsmtFin_SF_1       &lt;dbl&gt; 2, 6, 1, 1, 3, 3, 3, 1, 3, 7, 7, 1, 7, 3, 3, 1, 3, …\n$ BsmtFin_Type_2     &lt;fct&gt; Unf, LwQ, Unf, Unf, Unf, Unf, Unf, Unf, Unf, Unf, U…\n$ BsmtFin_SF_2       &lt;dbl&gt; 0, 144, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1120, 0…\n$ Bsmt_Unf_SF        &lt;dbl&gt; 441, 270, 406, 1045, 137, 324, 722, 1017, 415, 994,…\n$ Total_Bsmt_SF      &lt;dbl&gt; 1080, 882, 1329, 2110, 928, 926, 1338, 1280, 1595, …\n$ Heating            &lt;fct&gt; GasA, GasA, GasA, GasA, GasA, GasA, GasA, GasA, Gas…\n$ Heating_QC         &lt;fct&gt; Fair, Typical, Typical, Excellent, Good, Excellent,…\n$ Central_Air        &lt;fct&gt; Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, Y, …\n$ Electrical         &lt;fct&gt; SBrkr, SBrkr, SBrkr, SBrkr, SBrkr, SBrkr, SBrkr, SB…\n$ First_Flr_SF       &lt;int&gt; 1656, 896, 1329, 2110, 928, 926, 1338, 1280, 1616, …\n$ Second_Flr_SF      &lt;int&gt; 0, 0, 0, 0, 701, 678, 0, 0, 0, 776, 892, 0, 676, 0,…\n$ Gr_Liv_Area        &lt;int&gt; 1656, 896, 1329, 2110, 1629, 1604, 1338, 1280, 1616…\n$ Bsmt_Full_Bath     &lt;dbl&gt; 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, …\n$ Bsmt_Half_Bath     &lt;dbl&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ Full_Bath          &lt;int&gt; 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 3, 2, …\n$ Half_Bath          &lt;int&gt; 0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, …\n$ Bedroom_AbvGr      &lt;int&gt; 3, 2, 3, 3, 3, 3, 2, 2, 2, 3, 3, 3, 3, 2, 1, 4, 4, …\n$ Kitchen_AbvGr      &lt;int&gt; 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, …\n$ TotRms_AbvGrd      &lt;int&gt; 7, 5, 6, 8, 6, 7, 6, 5, 5, 7, 7, 6, 7, 5, 4, 12, 8,…\n$ Functional         &lt;fct&gt; Typ, Typ, Typ, Typ, Typ, Typ, Typ, Typ, Typ, Typ, T…\n$ Fireplaces         &lt;int&gt; 2, 0, 0, 2, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, …\n$ Garage_Type        &lt;fct&gt; Attchd, Attchd, Attchd, Attchd, Attchd, Attchd, Att…\n$ Garage_Finish      &lt;fct&gt; Fin, Unf, Unf, Fin, Fin, Fin, Fin, RFn, RFn, Fin, F…\n$ Garage_Cars        &lt;dbl&gt; 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, …\n$ Garage_Area        &lt;dbl&gt; 528, 730, 312, 522, 482, 470, 582, 506, 608, 442, 4…\n$ Garage_Cond        &lt;fct&gt; Typical, Typical, Typical, Typical, Typical, Typica…\n$ Paved_Drive        &lt;fct&gt; Partial_Pavement, Paved, Paved, Paved, Paved, Paved…\n$ Wood_Deck_SF       &lt;int&gt; 210, 140, 393, 0, 212, 360, 0, 0, 237, 140, 157, 48…\n$ Open_Porch_SF      &lt;int&gt; 62, 0, 36, 0, 34, 36, 0, 82, 152, 60, 84, 21, 75, 0…\n$ Enclosed_Porch     &lt;int&gt; 0, 0, 0, 0, 0, 0, 170, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…\n$ Three_season_porch &lt;int&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ Screen_Porch       &lt;int&gt; 0, 120, 0, 0, 0, 0, 0, 144, 0, 0, 0, 0, 0, 0, 140, …\n$ Pool_Area          &lt;int&gt; 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, …\n$ Pool_QC            &lt;fct&gt; No_Pool, No_Pool, No_Pool, No_Pool, No_Pool, No_Poo…\n$ Fence              &lt;fct&gt; No_Fence, Minimum_Privacy, No_Fence, No_Fence, Mini…\n$ Misc_Feature       &lt;fct&gt; None, None, Gar2, None, None, None, None, None, Non…\n$ Misc_Val           &lt;int&gt; 0, 0, 12500, 0, 0, 0, 0, 0, 0, 0, 0, 500, 0, 0, 0, …\n$ Mo_Sold            &lt;int&gt; 5, 6, 6, 4, 3, 6, 4, 1, 3, 6, 4, 3, 5, 2, 6, 6, 6, …\n$ Year_Sold          &lt;int&gt; 2010, 2010, 2010, 2010, 2010, 2010, 2010, 2010, 201…\n$ Sale_Type          &lt;fct&gt; WD , WD , WD , WD , WD , WD , WD , WD , WD , WD , W…\n$ Sale_Condition     &lt;fct&gt; Normal, Normal, Normal, Normal, Normal, Normal, Nor…\n$ Sale_Price         &lt;dbl&gt; 5.332438, 5.021189, 5.235528, 5.387390, 5.278525, 5…\n$ Longitude          &lt;dbl&gt; -93.61975, -93.61976, -93.61939, -93.61732, -93.638…\n$ Latitude           &lt;dbl&gt; 42.05403, 42.05301, 42.05266, 42.05125, 42.06090, 4…",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#split-the-data-train-test",
+    "href": "content/course/Modules/40-Models/regression.html#split-the-data-train-test",
+    "title": "Linear Regression with tidymodels",
+    "section": "2. Split the data: train / test",
+    "text": "2. Split the data: train / test\n\nset.seed(123)\n\names_split &lt;- initial_split(ames, prop = 0.80, strata = Sale_Price)\names_train &lt;- training(ames_split)\names_test &lt;- testing(ames_split)",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#preprocessing-recipe",
+    "href": "content/course/Modules/40-Models/regression.html#preprocessing-recipe",
+    "title": "Linear Regression with tidymodels",
+    "section": "3. Preprocessing recipe",
+    "text": "3. Preprocessing recipe\nWe’ll predict Sale_Price from a handful of informative predictors: - living area, lot area, year built, overall condition/quality, neighborhood, and building type.\n\names_rec &lt;-\n  recipe(\n    Sale_Price ~ Gr_Liv_Area + Lot_Area + Year_Built +\n      Overall_Cond + Neighborhood + Bldg_Type,\n    data = ames_train\n  ) |&gt;\n  # log-transform skewed numeric predictors\n  step_log(Gr_Liv_Area, Lot_Area, base = 10) |&gt;\n  # collapse rare neighborhood levels into \"other\" before dummy-coding\n  step_other(Neighborhood, threshold = 0.01) |&gt;\n  # create dummy variables for all nominal (factor/character) predictors\n  step_dummy(all_nominal_predictors()) |&gt;\n  # drop any predictor columns that end up with zero variance\n  step_zv(all_predictors()) |&gt;\n  # center and scale numeric predictors\n  step_normalize(all_numeric_predictors())",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#model-specification",
+    "href": "content/course/Modules/40-Models/regression.html#model-specification",
+    "title": "Linear Regression with tidymodels",
+    "section": "4. Model specification",
+    "text": "4. Model specification\n\nlm_spec &lt;-\n  linear_reg() |&gt;\n  set_engine(\"lm\") |&gt;\n  set_mode(\"regression\")",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#workflow-bundle-recipe-model",
+    "href": "content/course/Modules/40-Models/regression.html#workflow-bundle-recipe-model",
+    "title": "Linear Regression with tidymodels",
+    "section": "5. Workflow: bundle recipe + model",
+    "text": "5. Workflow: bundle recipe + model\n\names_wflow &lt;-\n  workflow() |&gt;\n  add_recipe(ames_rec) |&gt;\n  add_model(lm_spec)",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#fit-on-the-training-data",
+    "href": "content/course/Modules/40-Models/regression.html#fit-on-the-training-data",
+    "title": "Linear Regression with tidymodels",
+    "section": "6. Fit on the training data",
+    "text": "6. Fit on the training data\n\names_fit &lt;- fit(ames_wflow, data = ames_train)\n\n# Tidy view of coefficients\names_fit |&gt;\n  extract_fit_parsnip() |&gt;\n  tidy() |&gt;\n  arrange(desc(abs(estimate)))",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#evaluate-with-10-fold-cross-validation-on-training-data",
+    "href": "content/course/Modules/40-Models/regression.html#evaluate-with-10-fold-cross-validation-on-training-data",
+    "title": "Linear Regression with tidymodels",
+    "section": "7. Evaluate with 10-fold cross-validation (on training data)",
+    "text": "7. Evaluate with 10-fold cross-validation (on training data)\n\nset.seed(456)\names_folds &lt;- vfold_cv(ames_train, v = 10, strata = Sale_Price)\n\names_cv_results &lt;-\n  ames_wflow |&gt;\n  fit_resamples(\n    resamples = ames_folds,\n    metrics   = metric_set(rmse, rsq, mae),\n    control   = control_resamples(save_pred = TRUE)\n  )\n\ncollect_metrics(ames_cv_results)",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "href": "content/course/Modules/40-Models/regression.html#final-fit-on-full-training-set-evaluation-on-the-held-out-test-set",
+    "title": "Linear Regression with tidymodels",
+    "section": "8. Final fit on full training set + evaluation on the held-out test set",
+    "text": "8. Final fit on full training set + evaluation on the held-out test set\n\nfinal_fit &lt;- last_fit(\n  ames_wflow,\n  split   = ames_split,\n  metrics = metric_set(rmse, rsq, mae)\n)\n\n# Test-set performance\ncollect_metrics(final_fit)\n\n\n  \n\n\n# Predictions vs. truth on the test set\ntest_predictions &lt;- collect_predictions(final_fit)\nhead(test_predictions)",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#visualize-predicted-vs.-actual-log10-sale-price",
+    "href": "content/course/Modules/40-Models/regression.html#visualize-predicted-vs.-actual-log10-sale-price",
+    "title": "Linear Regression with tidymodels",
+    "section": "9. Visualize predicted vs. actual (log10) sale price",
+    "text": "9. Visualize predicted vs. actual (log10) sale price\n\nggplot(test_predictions, aes(x = Sale_Price, y = .pred)) +\n  geom_point(alpha = 0.4) +\n  geom_abline(intercept = 0, slope = 1, color = \"red\", linetype = \"dashed\") +\n  coord_obs_pred() +\n  labs(\n    title = \"Predicted vs. Actual Sale Price (log10 scale)\",\n    x = \"Actual log10(Sale_Price)\",\n    y = \"Predicted log10(Sale_Price)\"\n  ) +\n  theme_minimal()",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/40-Models/regression.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "href": "content/course/Modules/40-Models/regression.html#optional-extract-the-final-fitted-workflow-for-reuse-deployment",
+    "title": "Linear Regression with tidymodels",
+    "section": "10.(Optional) Extract the final fitted workflow for reuse / deployment",
+    "text": "10.(Optional) Extract the final fitted workflow for reuse / deployment\n\nfinal_wflow_fit &lt;- extract_workflow(final_fit)\n\n\n# saveRDS(final_wflow_fit, \"ames_lm_workflow.rds\")\n\n# Example: predict on new/unseen data using the finalized workflow\n# predict(final_wflow_fit, new_data = some_new_data)",
+    "crumbs": [
+      "Models",
+      "Linear Regression with tidymodels"
+    ]
+  },
+  {
+    "objectID": "content/course/Modules/10-Preprocessing/index.html",
+    "href": "content/course/Modules/10-Preprocessing/index.html",
+    "title": "Data Preprocessing for ML / AI",
+    "section": "",
+    "text": "Back to top"
+  },
+  {
     "objectID": "index.html",
     "href": "index.html",
-    "title": "ml-ai-r",
+    "title": "Tidymodels: ML and AI in R, from Algorithms to Deployment",
     "section": "",
-    "text": "This is a Quarto website.\nTo learn more about Quarto websites visit https://quarto.org/docs/websites.\n\n1 + 1\n\n[1] 2\n\n\n\n\n\n Back to top"
+    "text": "Machine Learning and AI algorithms will be understood and implemented in R, using the tidy idiom. This is a course for students who have resonable familiarity in Data Analytics, and are familiar with the R language, and the tidyverse idiom. The course will cover the following topics:\n\nInstallation of the tidymodels packages\nDifferent types of ML/AI purposes and algorithms (e.g. Classification / Regression / Clustering / Deep Learning)\nData Preparation and Sampling\nCross-Validation and Hyperparameter Tuning\nA consistent style of programming in R regardless of purpose or algorithm\n\n\n\n“”"
+  },
+  {
+    "objectID": "index.html#abstract",
+    "href": "index.html#abstract",
+    "title": "Tidymodels: ML and AI in R, from Algorithms to Deployment",
+    "section": "",
+    "text": "Machine Learning and AI algorithms will be understood and implemented in R, using the tidy idiom. This is a course for students who have resonable familiarity in Data Analytics, and are familiar with the R language, and the tidyverse idiom. The course will cover the following topics:\n\nInstallation of the tidymodels packages\nDifferent types of ML/AI purposes and algorithms (e.g. Classification / Regression / Clustering / Deep Learning)\nData Preparation and Sampling\nCross-Validation and Hyperparameter Tuning\nA consistent style of programming in R regardless of purpose or algorithm\n\n\n\n“”"
+  },
+  {
+    "objectID": "index.html#modules",
+    "href": "index.html#modules",
+    "title": "Tidymodels: ML and AI in R, from Algorithms to Deployment",
+    "section": "Modules",
+    "text": "Modules"
   }
 ]

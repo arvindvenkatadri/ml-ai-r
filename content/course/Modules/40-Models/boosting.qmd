@@ -1,0 +1,244 @@
+---
+title: "Boosting"
+---
+
+## Boosting — with tidymodels
+
+We will replicate ISLR Lab 8.3.4 — The original lab uses the `gbm` package to fit boosted regression trees on the Boston housing data, predicting `medv` (median home value). parsnip has no native "gbm" engine, so we use `boost_tree()` with the "xgboost" engine — the standard tidymodels equivalent for gradient
+ boosting. Argument mapping used throughout:
+
+::: .callout-note
+-   gbm argument            ->  parsnip / boost_tree argument
+-   n.trees                 ->  trees
+-   interaction.depth       ->  tree_depth
+-   shrinkage               ->  learn_rate
+-   distribution="gaussian" ->  set_mode("regression")
+
+:::
+
+Packages needed: tidymodels, xgboost, MASS (for the original Boston data), vip (variable importance), pdp (partial dependence, as in the book)
+
+```{r}
+# install.packages("tidymodels")
+# install.packages("xgboost")
+# install.packages("vip")
+# install.packages("pdp")
+
+library(tidymodels)
+library(vip)
+library(pdp)
+library(xgboost)
+tidymodels_prefer()   # resolves MASS::select() vs dplyr::select(), etc.
+```
+
+
+## 1. Load the data
+
+`MASS::Boston` is the original dataset used in the 1st-edition ISLR lab.
+
+```{r}
+data(Boston, package = "MASS")
+boston <- as_tibble(Boston)
+
+glimpse(boston)
+```
+
+
+## 2. Recreate the book's exact train/test split
+
+::: callout-note
+- The lab uses: set.seed(1); train <- sample(1:nrow(Boston), nrow(Boston)/2)
+- We reproduce that exactly, then wrap the indices into an rsample split
+- object with make_splits() so the rest of the pipeline can use standard
+- tidymodels verbs (training(), testing()).
+
+:::
+
+
+```{r}
+set.seed(1)
+train_idx <- sample(seq_len(nrow(boston)), size = nrow(boston) / 2)
+test_idx  <- setdiff(seq_len(nrow(boston)), train_idx)
+
+boston_split <- make_splits(
+  x    = list(analysis = train_idx, assessment = test_idx),
+  data = boston
+)
+boston_train <- training(boston_split)
+boston_test  <- testing(boston_split)
+
+nrow(boston_train)  # matches length(train) == 253 in the book
+
+```
+
+## 3. Preprocessing recipe
+
+Boosted trees need no dummy-coding, centering, or scaling. The recipe here is effectively a pass-through, included mainly for pipeline consistency.
+
+```{r}
+boston_rec <- recipe(medv ~ ., data = boston_train)
+```
+
+
+## 4. Model specification #1 
+
+We match the book's first `gbm()` call:
+
+::: .callout-note
+Book:
+
+-   set.seed(1)
+-   boost.boston <- gbm(medv ~ ., data = Boston[train, ],                         distribution = "gaussian",
+                        n.trees = 5000, interaction.depth = 4)
+- (shrinkage unspecified -> gbm's default of 0.001)
+:::
+
+```{r}
+boost_spec_default_shrinkage <-
+  boost_tree(
+    trees      = 5000,
+    tree_depth = 4,
+    learn_rate = 0.001
+  ) |>
+  set_engine("xgboost") |>
+  set_mode("regression")
+boston_wflow_1 <-
+  workflow() |>
+  add_recipe(boston_rec) |>
+  add_model(boost_spec_default_shrinkage)
+
+set.seed(1)
+boston_fit_1 <- fit(boston_wflow_1, data = boston_train)
+
+```
+
+
+## 5. Variable importance ("relative influence" in the book's summary())
+
+```{r}
+boston_fit_1 |>
+  extract_fit_parsnip() |>
+  vip(num_features = 13) +
+  labs(title = "Relative Influence of Predictors (Boosted Trees)")
+```
+
+
+## 6. Partial dependence plots for lstat and rm
+
+::: .callout-note
+Book:
+
+-   plot(boost.boston, i = "lstat")
+-   plot(boost.boston, i = "rm")
+- pdp::partial() works directly on the fitted workflow.
+:::
+
+```{r}
+pred_wrapper <- function(object, newdata) {
+  predict(object, new_data = newdata)$.pred
+}
+ 
+pdp_lstat <- pdp::partial(
+  boston_fit_1,
+  pred.var = "lstat",
+  train    = boston_train,
+  pred.fun = pred_wrapper
+)
+
+autoplot(pdp_lstat) +
+  labs(title = "Partial Dependence on lstat", y = "medv")
+
+pdp_rm <- pdp::partial(
+  boston_fit_1,
+  pred.var = "rm",
+  train    = boston_train,
+  type     = "regression",
+  pred.fun = pred_wrapper
+)
+autoplot(pdp_rm) +
+  labs(title = "Partial Dependence on rm", y = "medv")
+
+```
+
+
+## 7. Predict on the test set and compute test MSE
+
+::: callout-note
+Book:
+-   yhat.boost <- predict(boost.boston, newdata = Boston[-train, ], n.trees = 5000)
+-   mean((yhat.boost - boston.test)^2)
+:::
+
+```{r}
+boston_preds_1 <- predict(boston_fit_1, new_data = boston_test) |>
+  bind_cols(boston_test |> select(medv))
+
+test_mse_1 <- mean((boston_preds_1$.pred - boston_preds_1$medv)^2)
+test_mse_1   # compare against the book's reported ~18.85 (gbm, may vary by engine/version)
+
+# Equivalent yardstick metrics, for reference
+boston_preds_1 |> rmse(truth = medv, estimate = .pred)
+boston_preds_1 |> rsq(truth = medv, estimate = .pred)
+
+```
+
+## 8. Model specification #2 — higher shrinkage, as in the book's comparison
+
+::: callout-note
+Book:
+
+-   boost.boston <- gbm(medv ~ ., data = Boston[train, ],
+-                        distribution = "gaussian", n.trees = 5000,
+-                        interaction.depth = 4, shrinkage = 0.2, verbose = F)
+-   yhat.boost <- predict(boost.boston, newdata = Boston[-train, ], n.trees = 5000)
+-   mean((yhat.boost - boston.test)^2)   # book reports ~15.07 (lower/better)
+:::
+
+```{r}
+boost_spec_shrink_0.2 <-
+  boost_tree(
+    trees      = 5000,
+    tree_depth = 4,
+    learn_rate = 0.2
+  ) |>
+  set_engine("xgboost") |>
+  set_mode("regression")
+
+boston_wflow_2 <-
+  workflow() |>
+  add_recipe(boston_rec) |>
+  add_model(boost_spec_shrink_0.2)
+set.seed(1)
+boston_fit_2 <- fit(boston_wflow_2, data = boston_train)
+
+boston_preds_2 <- predict(boston_fit_2, new_data = boston_test) |>
+  bind_cols(boston_test |> select(medv))
+
+test_mse_2 <- mean((boston_preds_2$.pred - boston_preds_2$medv)^2)
+test_mse_2
+
+```
+
+## 9. Compare the two shrinkage values, as the book does
+
+```{r}
+
+tibble(
+  model       = c("learn_rate = 0.001 (gbm default)", "learn_rate = 0.2"),
+  test_mse    = c(test_mse_1, test_mse_2)
+)
+```
+
+
+## Notes on fidelity to the original lab
+
+- `xgboost` and `gbm` implement gradient boosting slightly differently
+-   (e.g. regularization terms, split-finding algorithm), so exact MSE
+-   values won't match the book number-for-number, but the qualitative
+-   result should replicate: a higher learn_rate / shrinkage noticeably
+-   changes test MSE, and lstat and rm emerge as the most influential
+-   predictors, matching the book's summary() output.
+- - If an exact match to gbm's algorithm is important, the `bonsai` package
+-   also offers a "lightgbm" engine for `boost_tree()`, or gbm can be called
+-   directly as in the original lab; xgboost is used here as it's the
+-   default, most widely supported boosting engine in parsnip.

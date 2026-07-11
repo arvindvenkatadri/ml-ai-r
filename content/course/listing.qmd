@@ -1,0 +1,56 @@
+---
+title: "Tidymodels: ML and AI in R, from Algorithms to Deployment"
+date: 10/July/2026
+date-modified: today
+image: ""
+listing: 
+  type: table
+  sort: "order"
+  sort-ui: false
+  filter-ui: false
+  contents: "*Modules/*.qmd"
+  fields: [title, date]
+  table-striped: true
+  table-hover: true
+  categories: true
+---
+
+```{r}
+#| label: austen
+#| echo: false
+#| fig-align: center
+#| out-height: "50%"
+#| out-width: "50%"
+
+knitr::include_graphics("")
+
+```
+
+
+
+> **It is a truth universally acknowledged, that a Srishti Art and Design student, in possession of a good Mac, must be terrified of coding.**
+>
+> ::: {style="text-align: right"}
+> \- [Code and Prejudice](https://www.gutenberg.org/ebooks/1342), Jane Austen, 1813
+> :::
+
+## Abstract
+
+Machine Learning and AI algorithms will be understood and implemented in R, using the `tidy` idiom. This is a course for students who have resonable familiarity in Data Analytics, and are familiar with the R language, and the `tidyverse` idiom. The course will cover the following topics: 
+ - Installation of the `tidymodels` packages
+ - Different types of ML/AI purposes and algorithms (e.g. Classification / Regression / Clustering / Deep Learning)
+ - Data Preparation and Sampling
+ - Cross-Validation and Hyperparameter Tuning
+ - A consistent style of programming in R regardless of purpose or algorithm
+ - 
+
+:::: {.pa4}
+::: {.athelas .ml0 .mt0 .pl4 .black-90 .bl .bw2 .b--blue}
+[""]{.f5 .f4-m .f3-l .lh-copy .measure .mt0}
+
+:::
+::::
+
+
+
+## Modules

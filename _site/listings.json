@@ -1,0 +1,19 @@
+[
+  {
+    "listing": "/content/course/listing.html",
+    "items": []
+  },
+  {
+    "listing": "/index.html",
+    "items": [
+      "/content/course/Modules/1-Setup/index.html",
+      "/content/course/Modules/10-Preprocessing/index.html",
+      "/content/course/Modules/40-Models/boosting.html",
+      "/content/course/Modules/40-Models/kmeans.html",
+      "/content/course/Modules/40-Models/logistic.html",
+      "/content/course/Modules/40-Models/randomforests.html",
+      "/content/course/Modules/40-Models/regression.html",
+      "/content/course/Modules/40-Models/svm.html"
+    ]
+  }
+]
