@@ -64,10 +64,46 @@ website:
     contents:
           - text: "Setup"
             href : content/course/Modules/1-Setup/index.qmd
+          - section: "Preprocessing"
+            contents: 
+              - content/course/Modules/10-Preprocessing/index.qmd
+              - content/course/Modules/10-Preprocessing/eda.qmd
+              - content/course/Modules/10-Preprocessing/missingdata.qmd
+              - content/course/Modules/10-Preprocessing/outliers.qmd
+              - content/course/Modules/10-Preprocessing/scaling.qmd
+              - content/course/Modules/10-Preprocessing/dimensional
+              
+          - section: "Sampling"
+            contents: 
+            
+          - section: "Recipes"
+            contents: 
+            
           - section: "Models"
             contents: 
               - content/course/Modules/40-Models/regression.qmd
-                
+              - content/course/Modules/40-Models/logistic.qmd
+              - content/course/Modules/40-Models/randomforests.qmd
+              - content/course/Modules/40-Models/boosting.qmd
+              - content/course/Modules/40-Models/svm.qmd
+              - content/course/Modules/40-Models/kmeans.qmd
+              - content/course/Modules/40-Models/ensemble_emergence.qmd
+        
+        
+          - section: "Workflow"
+            contents: 
+            
+          - section: "Model Tuning"
+            contents: 
+          
+          - section: "Model Evaluation"
+            contents: 
+            
+          - section: "Neural Nets and DL"
+            contents: 
+            
+          - section: "Model Deployment"
+            contents: 
 format:
   html:
     smooth-scroll: true
